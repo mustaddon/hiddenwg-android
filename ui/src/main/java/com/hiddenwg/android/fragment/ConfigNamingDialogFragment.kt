@@ -6,13 +6,18 @@ package com.hiddenwg.android.fragment
 
 import android.app.Dialog
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.WindowManager
+import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.hiddenwg.android.Application
 import com.hiddenwg.android.R
+import com.hiddenwg.android.backend.Tunnel
 import com.hiddenwg.android.databinding.ConfigNamingDialogFragmentBinding
+import com.hiddenwg.android.widget.NameInputFilter
 import com.wireguard.config.BadConfigException
 import com.wireguard.config.Config
 import kotlinx.coroutines.launch
@@ -28,6 +33,11 @@ class ConfigNamingDialogFragment : DialogFragment() {
         val binding = binding ?: return
         val activity = activity ?: return
         val name = binding.tunnelNameText.text.toString()
+        if (Tunnel.isNameInvalid(name)) {
+            binding.tunnelNameTextLayout.error = getString(R.string.tunnel_error_invalid_name)
+            return
+        }
+        binding.tunnelNameTextLayout.error = null
         activity.lifecycleScope.launch {
             try {
                 Application.getTunnelManager().create(name, config)
@@ -58,14 +68,31 @@ class ConfigNamingDialogFragment : DialogFragment() {
         alertDialogBuilder.setTitle(R.string.import_from_qr_code)
         binding = ConfigNamingDialogFragmentBinding.inflate(activity.layoutInflater, null, false)
         binding?.apply {
+            tunnelNameText.addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+
+                override fun afterTextChanged(s: Editable?) {
+                    tunnelNameTextLayout.error = null
+                }
+            })
+            //config?.peers?.firstOrNull { it.endpoint.isPresent }?.endpoint?.orElse(null)?.host?.let { tunnelNameText.setText(NameInputFilter.sanitize(it)) }
             executePendingBindings()
             alertDialogBuilder.setView(root)
         }
-        alertDialogBuilder.setPositiveButton(R.string.create_tunnel) { _, _ -> createTunnelAndDismiss() }
+        alertDialogBuilder.setPositiveButton(R.string.create_tunnel, null)
         alertDialogBuilder.setNegativeButton(R.string.cancel) { _, _ -> dismiss() }
         val dialog = alertDialogBuilder.create()
         dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
         return dialog
+    }
+
+    override fun onStart() {
+        super.onStart()
+        (dialog as? AlertDialog)?.getButton(AlertDialog.BUTTON_POSITIVE)?.setOnClickListener {
+            createTunnelAndDismiss()
+        }
     }
 
     companion object {

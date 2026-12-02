@@ -14,6 +14,7 @@ import com.hiddenwg.android.Application
 import com.hiddenwg.android.R
 import com.hiddenwg.android.fragment.ConfigNamingDialogFragment
 import com.hiddenwg.android.model.ObservableTunnel
+import com.hiddenwg.android.widget.NameInputFilter
 import com.wireguard.config.Config
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -50,7 +51,7 @@ object TunnelImporter {
             }
             val isZip = name.lowercase().endsWith(".zip")
             if (name.lowercase().endsWith(".conf")) {
-                name = name.substring(0, name.length - ".conf".length)
+                name = NameInputFilter.sanitize(name.substring(0, name.length - ".conf".length))
             } else {
                 require(isZip) { context.getString(R.string.bad_extension_error) }
             }
@@ -70,7 +71,7 @@ object TunnelImporter {
                             name = name.substring(name.lastIndexOf('/') + 1)
                         }
                         if (name.lowercase().endsWith(".conf")) {
-                            name = name.substring(0, name.length - ".conf".length)
+                            name = NameInputFilter.sanitize(name.substring(0, name.length - ".conf".length))
                         } else {
                             continue
                         }

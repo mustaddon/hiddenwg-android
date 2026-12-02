@@ -40,7 +40,15 @@ class NameInputFilter : InputFilter {
     }
 
     companion object {
-        private fun isAllowed(c: Char) = Character.isLetterOrDigit(c) || "_=+.-".indexOf(c) >= 0
+        private fun isAllowed(c: Char) =
+            c in 'a'..'z' || c in 'A'..'Z' || c in '0'..'9' || c in "_=+.-"
+
+        fun sanitize(name: CharSequence): String = buildString {
+            for (c in name) {
+                if (length >= Tunnel.NAME_MAX_LENGTH) break
+                append(if (isAllowed(c)) c else '_')
+            }
+        }
 
         @JvmStatic
         fun newInstance() = NameInputFilter()
