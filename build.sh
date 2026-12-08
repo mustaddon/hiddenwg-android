@@ -32,6 +32,11 @@ else
     APK_KEY="$SCRIPT_DIR/build.jks"
 fi
 
+if ! ./gradlew clean; then
+    echo "Error: Gradle clean failed!"
+    exit 1
+fi
+
 if ! ./gradlew assembleRelease; then
     echo "Error: Gradle build failed!"
     exit 1
